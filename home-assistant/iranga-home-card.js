@@ -4405,56 +4405,96 @@ class IrangaHomeCard extends HTMLElement {
   }
 
   // Santa's sleigh and two reindeer, drawn in colour. Rudolph leads.
-  _deerSVG(lead) {
-    const nose = lead ? "#ff3b30" : "#7a4d26";
-    const glow = lead
-      ? `<circle cx="66" cy="8" r="4.2" fill="#ff3b30" opacity=".35"/>`
-      : "";
+  // Each deer is a galloping profile facing right (the direction of travel):
+  // shaded body, white chest, branching antlers, harness and bell. The legs
+  // swing on SMIL transforms, so they move whatever the page's CSS does.
+  _deerSVG(lead, phase) {
+    const p = phase || 0;
+    const nose = lead ? "#ff3b30" : "#5a3a1c";
+    const leg = (hx, hy, a0, a1, d, col, begin) =>
+      `<g><animateTransform attributeName="transform" type="rotate" ` +
+      `values="${a0} ${hx} ${hy};${a1} ${hx} ${hy};${a0} ${hx} ${hy}" ` +
+      `dur="0.8s" begin="${begin}s" repeatCount="indefinite"/>` +
+      `<path d="${d}" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
+      `<path d="${d.split(" ").slice(-3).join(" ").replace(/^L/, "M")}" stroke="#2b1a0e" stroke-width="3" stroke-linecap="round" fill="none" opacity=".0"/></g>`;
+    const far = "#5e3d1d", near = "#7a4d26";
     return (
-      `<g stroke-linecap="round">` +
-      `<g stroke="#caa06a" stroke-width="1.9" fill="none">` +
-      `<path d="M55 8 L51 -1"/><path d="M51 -1 L45 -3"/><path d="M51 -1 L52 -7"/>` +
-      `<path d="M59 6 L62 -3"/><path d="M62 -3 L68 -4"/><path d="M62 -3 L60 -8"/></g>` +
-      `<g stroke="#6b4423" stroke-width="2.4" fill="none">` +
-      `<path d="M44 31 L50 44"/><path d="M16 32 L10 45"/></g>` +
-      `<path d="M11 27 C7 25 6 22 7 20 C9 22 10 25 12 29 Z" fill="#d8c9ae"/>` +
-      `<path d="M10 32 C8 24 14 21 24 21 C34 21 41 22 46 25 C48 21 50 17 52 14` +
-      ` L57 17 C55 21 52 26 48 31 C38 36 18 37 12 34 Z" fill="#8b5a2b"/>` +
-      `<path d="M14 33 C22 36 36 36 45 31 C40 35 22 37 14 33 Z" fill="#a9713a"/>` +
-      `<g stroke="#7a4d26" stroke-width="2.4" fill="none">` +
-      `<path d="M46 32 L40 45"/><path d="M20 33 L26 45"/></g>` +
-      `<path d="M41 27 C44 30 47 30 49 28" stroke="#c9a227" stroke-width="1.6" fill="none"/>` +
-      `<circle cx="45" cy="30.4" r="1.6" fill="#e8c75a"/>` +
-      `<ellipse cx="57" cy="12" rx="7" ry="4.3" transform="rotate(-30 57 12)" fill="#8b5a2b"/>` +
-      `<path d="M61 7 C65 5 68 6 67 9 C66 11 63 11 61 10 Z" fill="#a9713a"/>` +
-      glow +
-      `<circle cx="66" cy="8" r="2" fill="${nose}"/>` +
-      `<circle cx="57.5" cy="9.5" r="1" fill="#3a2614"/>` +
+      `<g>` +
+      // the whole animal bobs a little, like a gallop
+      `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.6;0 0" dur="0.8s" begin="${p}s" repeatCount="indefinite"/>` +
+      // far-side antler and legs, darker, so the animal has depth
+      `<g stroke="#a98a5e" stroke-width="1.5" fill="none" stroke-linecap="round">` +
+      `<path d="M57 3 C58 -3 62 -6 66 -6"/><path d="M60 -2 L60 -8"/><path d="M63 -4 L66 -9"/></g>` +
+      leg(38, 26, -14, 14, "M38 26 L49 31 L54 29", far, p) +
+      leg(14, 25, 12, -12, "M14 25 L5 30 L1 28", far, p) +
+      // tail
+      `<ellipse cx="7.6" cy="18.4" rx="3.2" ry="2.3" transform="rotate(-35 7.6 18.4)" fill="#f4ead8"/>` +
+      // body, with a lighter belly and a darker back for volume
+      `<path d="M8 20 C7 14 16 12 26 13 C35 13 42 14 45 18 C47 23 43 28 36 29 C27 30 14 30 10 26 C8 24 8 22 8 20 Z" fill="#8b5a2b"/>` +
+      `<path d="M10 25 C16 29 30 30 40 27 C37 30 26 32 14 29 C11 28 10 26 10 25 Z" fill="#c29a62"/>` +
+      `<path d="M12 15 C20 12 34 12 43 16 C34 13 22 14 12 15 Z" fill="#6b4423" opacity=".8"/>` +
+      // neck and head
+      `<path d="M38 15 C44 10 49 7 54 6 L59 11 C54 13 50 17 46 23 Z" fill="#8b5a2b"/>` +
+      `<path d="M42 20 C46 18 49 20 49 24 C47 28 43 27 41 24 Z" fill="#f4ead8"/>` +
+      `<path d="M49 11 C52 9 56 7 58 6 L60 8 C57 9 54 12 52 14 Z" fill="#a9713a"/>` +
+      `<ellipse cx="58.5" cy="10" rx="6.2" ry="3.6" transform="rotate(28 58.5 10)" fill="#94602f"/>` +
+      `<ellipse cx="63" cy="13" rx="3.4" ry="2.5" transform="rotate(28 63 13)" fill="#c9a06a"/>` +
+      `<path d="M55 5 C54 2 56 0 58 1 C58 3 57 5 55 6 Z" fill="#7a4d26"/>` +
+      `<circle cx="59" cy="8.6" r="1" fill="#1e120a"/>` +
+      // nose: Rudolph's glows
+      (lead
+        ? `<circle cx="65.4" cy="12.6" r="5.2" fill="#ff3b30" opacity=".28">` +
+          `<animate attributeName="opacity" values=".18;.5;.18" dur="1.6s" repeatCount="indefinite"/></circle>`
+        : "") +
+      `<circle cx="65.4" cy="12.6" r="1.9" fill="${nose}"/>` +
+      // near antler, branching
+      `<g stroke="#d9bd8b" stroke-width="1.8" fill="none" stroke-linecap="round">` +
+      `<path d="M56 3 C54 -3 49 -6 45 -5"/><path d="M52.4 -2 L51 -8"/><path d="M48.6 -4.6 L45 -10"/>` +
+      `<path d="M56 3 C58 -2 62 -5 66 -4"/><path d="M60 -1.2 L61 -7"/></g>` +
+      // harness and bell
+      `<path d="M41 15 C44 19 45 24 44 29" stroke="#e8c75a" stroke-width="1.6" fill="none"/>` +
+      `<path d="M10 20 C16 17 26 17 40 18" stroke="#c9a227" stroke-width="1" fill="none" opacity=".8"/>` +
+      `<circle cx="44" cy="30" r="1.9" fill="#f0cf6a"/><circle cx="44" cy="30" r=".6" fill="#8a6a1a"/>` +
+      // near-side legs
+      leg(36, 27, 14, -14, "M36 27 L45 33 L50 36", near, p) +
+      leg(16, 26, -12, 12, "M16 26 L9 33 L5 35", near, p) +
       `</g>`
     );
   }
 
   _sleighSVG() {
+    // little gold sparkles that trail behind the sleigh
+    const spark = (x, y, r, d) =>
+      `<path d="M${x} ${y - r} L${x + r * 0.28} ${y - r * 0.28} L${x + r} ${y} L${x + r * 0.28} ${y + r * 0.28} ` +
+      `L${x} ${y + r} L${x - r * 0.28} ${y + r * 0.28} L${x - r} ${y} L${x - r * 0.28} ${y - r * 0.28} Z" fill="#ffe9a8">` +
+      `<animate attributeName="opacity" values="0;1;0" dur="1.8s" begin="${d}s" repeatCount="indefinite"/></path>`;
     return (
       // Travel is left to right, so the leading edge is the high x side.
-      // Reindeer out front, sleigh towed behind them.
-      `<svg viewBox="-6 -12 240 62">` +
-      `<g stroke="#e8c75a" stroke-width="1.1" fill="none" opacity=".8">` +
-      // Both reins leave Santa's glove; the deer are drawn over them, so each
-      // rein only shows in the gaps, the way a real harness looks.
-      `<path d="M56 22 C80 25 108 28 137 30"/>` +
-      `<path d="M56 23 C96 28 150 30 193 31"/></g>` +
-      `<g transform="translate(92,0)">${this._deerSVG(false)}</g>` +
-      `<g transform="translate(148,1)">${this._deerSVG(true)}</g>` +
+      // Reindeer out front, sleigh towed behind them, sparkles in its wake.
+      `<svg viewBox="-44 -14 280 66">` +
+      `<g>` +
+      spark(-8, 30, 4.2, 0) + spark(-20, 24, 3.2, 0.5) + spark(-32, 34, 3.6, 0.9) +
+      spark(-14, 40, 2.6, 1.2) + spark(-38, 26, 2.4, 0.3) +
+      `</g>` +
+      `<g stroke="#e8c75a" stroke-width="1.1" fill="none" opacity=".85">` +
+      // reins run from Santa's glove to each deer's harness
+      `<path d="M56 22 C84 20 112 24 140 28"/>` +
+      `<path d="M56 23 C100 24 160 26 204 30"/></g>` +
+      `<g transform="translate(96,3)">${this._deerSVG(false, 0.3)}</g>` +
+      `<g transform="translate(160,0)">${this._deerSVG(true, 0)}</g>` +
       `<g transform="translate(0,0)">` +
       `<path d="M0 46 L52 46 C64 46 70 38 74 29 L69 26 C66 34 60 41 52 41 L0 41 Z" fill="#e8c75a"/>` +
       `<path d="M3 41 L3 16 C3 8 10 6 18 7 L18 41 Z" fill="#b5121b"/>` +
       `<path d="M3 18 C3 10 10 7 18 8 L18 11 C11 10 6 12 6 18 Z" fill="#e8c75a"/>` +
-      `<path d="M7 24 C7 16 14 13 19 15 C24 17 24 24 21 25 Z" fill="#2f6b3d"/>` +
+      // sack of presents
+      `<path d="M6 25 C5 17 13 13 19 15 C25 17 25 25 22 26 Z" fill="#2f6b3d"/>` +
+      `<rect x="9" y="17" width="5" height="5" rx=".8" fill="#e8c75a"/><path d="M11.5 17 V22 M9 19.5 H14" stroke="#b5121b" stroke-width=".9"/>` +
+      `<rect x="15" y="19" width="5" height="5" rx=".8" fill="#4fa0e6"/><path d="M17.5 19 V24 M15 21.5 H20" stroke="#ffffff" stroke-width=".9"/>` +
       `<path d="M22 36 C22 26 26 21 33 21 C40 21 44 26 44 36 Z" fill="#d92b35"/>` +
       `<path d="M42 28 L54 22" stroke="#d92b35" stroke-width="4.2" stroke-linecap="round" fill="none"/>` +
       `<circle cx="55" cy="21.5" r="2.6" fill="#f4f4f4"/>` +
       `<circle cx="36" cy="14" r="5.6" fill="#f2c6a0"/>` +
+      `<circle cx="39.6" cy="16.2" r="1.5" fill="#e98c78" opacity=".65"/>` +
       `<path d="M30.6 14.5 C30.6 21.5 34 24.5 38.5 23.5 C41.8 22.6 42.4 17.5 41.6 14.8` +
       ` C38 17 33.5 16.8 30.6 14.5 Z" fill="#ffffff"/>` +
       `<path d="M33 15.6 C35 17.2 38.4 17.2 40.4 15.6 C40 17.6 36.4 18.6 33 15.6 Z" fill="#ffffff"/>` +
