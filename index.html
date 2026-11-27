@@ -1,273 +1,510 @@
 <!DOCTYPE html>
 <html lang="sv">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Min Budget">
-    <meta name="theme-color" content="#0b0e14">
-    <meta name="description" content="En smart budget app för att spåra din ekonomi">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23d4a373' width='180' height='180'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='100' fill='%23fff'>💰</text></svg>">
-    <title>💰 Min Budget</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { background: #0b0e14; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
-        .app-container { max-width: 420px; width: 100%; background: linear-gradient(145deg, #141a26, #1a212f); border-radius: 40px; padding: 24px 20px 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 1px solid rgba(255,215,150,0.06); }
-        .greeting-section { background: rgba(212,163,115,0.08); border-radius: 28px; padding: 18px 20px; margin-bottom: 20px; animation: fadeIn 0.6s ease; border: 1px solid rgba(255,215,150,0.06); }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
-        .greeting-row { display: flex; align-items: center; gap: 14px; }
-        .greeting-emoji { font-size: 38px; animation: pulse 2.5s ease-in-out infinite; }
-        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1) rotate(-3deg); } }
-        .greeting-text { flex: 1; }
-        .greeting-text .time-greeting { color: #f0e6d8; font-size: 22px; font-weight: 600; }
-        .greeting-text .motivation { color: #d4a373; font-size: 15px; margin-top: 2px; }
-        .greeting-text .current-time { color: #7a8799; font-size: 13px; margin-top: 2px; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .header h1 { color: #f0e6d8; font-weight: 600; font-size: 22px; }
-        .header h1 span { color: #d4a373; }
-        .reset-btn { background: rgba(255,70,70,0.12); border: 1px solid rgba(255,70,70,0.15); color: #ff8a7a; padding: 8px 16px; border-radius: 30px; font-size: 13px; cursor: pointer; }
-        .balance-card { background: linear-gradient(135deg, #1f2a3f, #16202e); border-radius: 28px; padding: 24px 20px; margin-bottom: 24px; border: 1px solid rgba(255,215,150,0.06); }
-        .balance-label { color: #9aa8b9; font-size: 14px; text-transform: uppercase; }
-        .balance-amount { color: #f5efe8; font-size: 44px; font-weight: 700; margin: 6px 0 0; transition: all 0.3s ease; }
-        .balance-amount.negative { color: #ff7a6b; }
-        .balance-row { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
-        .balance-row-item { text-align: center; }
-        .balance-row-item .label { color: #7a8799; font-size: 12px; text-transform: uppercase; }
-        .balance-row-item .value { color: #e8dfd4; font-size: 18px; font-weight: 600; margin-top: 2px; }
-        .balance-row-item .value.income { color: #6fcf97; }
-        .balance-row-item .value.expense { color: #f28b82; }
-        .form-section { background: rgba(255,255,255,0.02); border-radius: 24px; padding: 18px 16px; margin-bottom: 24px; border: 1px solid rgba(255,255,255,0.04); }
-        .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
-        .form-group { flex: 1; min-width: 100px; }
-        .form-group label { display: block; color: #8d9aad; font-size: 11px; text-transform: uppercase; margin-bottom: 4px; }
-        .form-group input, .form-group select { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; color: #f0e8e0; font-size: 15px; outline: none; -webkit-appearance: none; }
-        .form-group input:focus, .form-group select:focus { border-color: #d4a373; background: rgba(255,255,255,0.09); }
-        .form-group input::placeholder { color: #556072; }
-        .form-group select option { background: #1a212f; color: #f0e8e0; }
-        .add-btn { background: linear-gradient(135deg, #d4a373, #b8875a); border: none; color: #0b0e14; font-weight: 700; font-size: 15px; padding: 0 24px; border-radius: 30px; cursor: pointer; min-width: 80px; height: 44px; align-self: flex-end; -webkit-appearance: none; }
-        .list-header { display: flex; justify-content: space-between; color: #7a8799; font-size: 12px; text-transform: uppercase; padding: 0 4px 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.04); }
-        .transaction-list { list-style: none; margin-top: 6px; max-height: 280px; overflow-y: auto; padding-right: 4px; }
-        .transaction-list::-webkit-scrollbar { width: 4px; }
-        .transaction-list::-webkit-scrollbar-thumb { background: #2f3a4e; border-radius: 10px; }
-        .transaction-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 10px; margin-bottom: 6px; background: rgba(255,255,255,0.02); border-radius: 16px; border: 1px solid rgba(255,255,255,0.03); animation: slideIn 0.35s ease forwards; opacity: 0; transform: translateY(-10px); }
-        @keyframes slideIn { to { opacity: 1; transform: translateY(0); } }
-        .transaction-item .info .title { color: #f0e8e0; font-size: 15px; font-weight: 500; }
-        .transaction-item .info .category { color: #7a8799; font-size: 12px; }
-        .transaction-item .amount { font-weight: 600; font-size: 17px; }
-        .transaction-item .amount.income { color: #6fcf97; }
-        .transaction-item .amount.expense { color: #f28b82; }
-        .transaction-item .delete-btn { background: none; border: none; color: #556072; font-size: 18px; cursor: pointer; padding: 4px 8px; border-radius: 30px; opacity: 0.4; -webkit-appearance: none; }
-        .transaction-item:hover .delete-btn { opacity: 1; }
-        .transaction-item .delete-btn:hover { color: #ff7a6b; background: rgba(255,70,70,0.1); }
-        .empty-state { text-align: center; color: #556072; padding: 40px 0 20px; font-size: 14px; }
-        .empty-state span { display: block; font-size: 32px; margin-bottom: 10px; }
-        @media(max-width:400px){ .form-row { flex-direction: column; } .form-group { min-width: 100%; } .add-btn { width: 100%; height: 48px; margin-top: 6px; } .balance-amount { font-size: 34px; } .app-container { padding: 16px; } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Min Budget">
+<meta name="theme-color" content="#0b0e14">
+<meta name="description" content="En smart budget app för att spåra din ekonomi">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23d4a373' width='180' height='180'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='100' fill='%23fff'>💰</text></svg>">
+<title>Min Budget</title>
+<style>
+:root {
+  --bg: #0b0e14;
+  --surface: #141a26;
+  --surface-2: #1b2331;
+  --line: rgba(255,255,255,0.07);
+  --text: #f3ece2;
+  --muted: #8593a6;
+  --accent: #d4a373;
+  --accent-2: #b8875a;
+  --income: #6fcf97;
+  --expense: #f28b82;
+  --radius: 22px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
+body {
+  background:
+    radial-gradient(900px 420px at 50% -120px, rgba(212,163,115,0.16), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  padding: calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 110px);
+}
+
+/* Header */
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.hello small { display: block; color: var(--muted); font-size: 13px; text-transform: capitalize; }
+.hello h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; }
+.icon-btn {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 17px; color: var(--muted);
+  transition: color .2s, border-color .2s, transform .15s;
+}
+.icon-btn:hover { color: var(--expense); border-color: rgba(242,139,130,0.35); }
+.icon-btn:active { transform: scale(.94); }
+
+/* Hero balance */
+.hero {
+  position: relative; overflow: hidden;
+  background: linear-gradient(140deg, #2a2118 0%, #1d2535 55%, #151c2a 100%);
+  border: 1px solid rgba(212,163,115,0.18);
+  border-radius: 28px; padding: 22px 20px 18px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+}
+.hero::after {
+  content: ""; position: absolute; right: -60px; top: -60px; width: 190px; height: 190px;
+  background: radial-gradient(circle, rgba(212,163,115,0.28), transparent 65%); pointer-events: none;
+}
+.hero-label { color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.hero-amount { font-size: clamp(34px, 11vw, 46px); font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 16px; font-variant-numeric: tabular-nums; }
+.hero-amount.negative { color: var(--expense); }
+.flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.flow-item { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.flow-icon { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; flex: none; }
+.flow-item.in .flow-icon { background: rgba(111,207,151,0.16); color: var(--income); }
+.flow-item.out .flow-icon { background: rgba(242,139,130,0.16); color: var(--expense); }
+.flow-item span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.flow-item strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.spent { margin-top: 14px; }
+.spent-top { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.track { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.track > i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .6s cubic-bezier(.2,.8,.2,1), background .3s; }
+.track > i.over { background: linear-gradient(90deg, #f28b82, #e0645a); }
+
+/* Sections */
+.section { margin-top: 26px; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.section-head h2 { font-size: 16px; font-weight: 650; }
+.section-head span { color: var(--muted); font-size: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+
+/* Category breakdown */
+.stack { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 2px; background: rgba(255,255,255,0.05); }
+.stack i { display: block; height: 100%; min-width: 4px; transition: flex-basis .5s ease; }
+.legend { list-style: none; margin-top: 14px; display: grid; gap: 10px; }
+.legend li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.legend .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.legend .name { flex: 1; }
+.legend .pct { color: var(--muted); font-size: 12px; width: 38px; text-align: right; }
+.legend .val { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 74px; text-align: right; }
+.muted-note { color: var(--muted); font-size: 13px; text-align: center; padding: 6px 0; }
+
+/* Transactions */
+.day { margin-bottom: 16px; }
+.day-label { color: var(--muted); font-size: 12px; text-transform: capitalize; letter-spacing: .03em; margin: 0 4px 8px; display: flex; justify-content: space-between; }
+.tx-list { list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.tx { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; animation: rise .3s ease both; }
+.tx + .tx { border-top: 1px solid var(--line); }
+.tx-icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; flex: none; }
+.tx-main { flex: 1; min-width: 0; }
+.tx-title { font-size: 15px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.tx-amount { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tx-amount.income { color: var(--income); }
+.tx-amount.expense { color: var(--text); }
+.tx-del { width: 34px; height: 34px; border-radius: 50%; color: var(--muted); font-size: 14px; flex: none; transition: background .2s, color .2s; }
+.tx-del:hover, .tx-del:active { background: rgba(242,139,130,0.14); color: var(--expense); }
+.empty { text-align: center; color: var(--muted); padding: 44px 0 20px; font-size: 14px; }
+.empty b { display: block; font-size: 38px; margin-bottom: 8px; font-weight: 400; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* FAB */
+.fab {
+  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 20px); transform: translateX(-50%);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a1208;
+  font-weight: 750; font-size: 16px; padding: 0 26px; height: 54px; border-radius: 99px;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 10px 30px rgba(212,163,115,0.35), 0 4px 10px rgba(0,0,0,0.5);
+  transition: transform .15s;
+  z-index: 10;
+}
+.fab:active { transform: translateX(-50%) scale(.96); }
+.fab span { font-size: 22px; line-height: 1; margin-top: -2px; }
+
+/* Bottom sheet */
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+.backdrop.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 50%; bottom: 0; width: min(100%, 480px);
+  transform: translate(-50%, 105%); transition: transform .32s cubic-bezier(.2,.8,.2,1);
+  background: var(--surface); border: 1px solid var(--line); border-bottom: none;
+  border-radius: 28px 28px 0 0; padding: 10px 20px calc(var(--safe-bottom) + 22px);
+  z-index: 30; max-height: 92dvh; overflow-y: auto;
+}
+.sheet.open { transform: translate(-50%, 0); }
+.grab { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.18); margin: 0 auto 14px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 16px; padding: 4px; gap: 4px; }
+.seg button { padding: 11px 0; border-radius: 12px; font-weight: 600; font-size: 14px; color: var(--muted); transition: background .2s, color .2s; }
+.seg button.on { background: var(--surface-2); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+.seg button.on[data-type="income"] { color: var(--income); }
+.seg button.on[data-type="expense"] { color: var(--expense); }
+.amount-wrap { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 22px 0 12px; }
+.amount-wrap input {
+  width: 100%; max-width: 260px; background: none; border: none; outline: none; text-align: right;
+  color: var(--text); font-size: 48px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+.amount-wrap input::placeholder { color: #3b4658; }
+.amount-wrap em { font-style: normal; font-size: 22px; color: var(--muted); font-weight: 600; width: 38px; }
+.field { width: 100%; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; color: var(--text); font-size: 16px; outline: none; }
+.field:focus { border-color: var(--accent); }
+.field::placeholder { color: #566377; }
+.chips-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 18px 2px 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 9px 14px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; display: flex; align-items: center; gap: 6px; transition: border-color .2s, background .2s; }
+.chip.on { border-color: var(--accent); background: rgba(212,163,115,0.12); }
+.save { width: 100%; margin-top: 22px; height: 54px; border-radius: 18px; font-weight: 750; font-size: 16px; color: #1a1208; background: linear-gradient(135deg, var(--accent), var(--accent-2)); transition: transform .15s, opacity .2s; }
+.save:active { transform: scale(.98); }
+.error { color: var(--expense); font-size: 13px; text-align: center; min-height: 18px; margin-top: 10px; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 90px); transform: translate(-50%, 20px);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px 16px; font-size: 14px; display: flex; align-items: center; gap: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 40;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5); max-width: calc(100% - 36px);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast button { color: var(--accent); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
 </head>
 <body>
-<div class="app-container">
-    <div class="greeting-section">
-        <div class="greeting-row">
-            <div class="greeting-emoji" id="greetingEmoji">🌅</div>
-            <div class="greeting-text">
-                <div class="time-greeting" id="greetingText">God Morgon!</div>
-                <div class="motivation" id="motivationText">Börja dagen med mening 🌟</div>
-                <div class="current-time" id="currentTimeDisplay">--:-- --</div>
-            </div>
-        </div>
+<main class="app">
+  <header class="top">
+    <div class="hello">
+      <small id="dateLine"></small>
+      <h1 id="greeting">Hej!</h1>
     </div>
-    <div class="header">
-        <h1>💰 <span>Min</span>Budget</h1>
-        <button class="reset-btn" id="resetAllBtn">✕ Återställ</button>
+    <button class="icon-btn" id="resetBtn" aria-label="Återställ alla transaktioner" title="Återställ">↺</button>
+  </header>
+
+  <section class="hero" aria-label="Saldo">
+    <div class="hero-label">Totalt saldo</div>
+    <div class="hero-amount" id="balance">0 kr</div>
+    <div class="flow">
+      <div class="flow-item in"><div class="flow-icon">↓</div><div><span>Inkomst</span><strong id="income">0 kr</strong></div></div>
+      <div class="flow-item out"><div class="flow-icon">↑</div><div><span>Utgifter</span><strong id="expense">0 kr</strong></div></div>
     </div>
-    <div class="balance-card">
-        <div class="balance-label">Totalt Saldo</div>
-        <div class="balance-amount" id="balanceDisplay">0 kr</div>
-        <div class="balance-row">
-            <div class="balance-row-item">
-                <div class="label">Inkomst</div>
-                <div class="value income" id="totalIncome">0 kr</div>
-            </div>
-            <div class="balance-row-item">
-                <div class="label">Utgifter</div>
-                <div class="value expense" id="totalExpense">0 kr</div>
-            </div>
-        </div>
+    <div class="spent">
+      <div class="spent-top"><span>Förbrukat av inkomst</span><span id="spentPct">0%</span></div>
+      <div class="track"><i id="spentBar"></i></div>
     </div>
-    <div class="form-section">
-        <div class="form-row">
-            <div class="form-group" style="flex:2;">
-                <label>Beskrivning</label>
-                <input type="text" id="descInput" placeholder="T.ex. Kaffe" />
-            </div>
-            <div class="form-group" style="flex:1;">
-                <label>Belopp</label>
-                <input type="number" id="amountInput" placeholder="0.00" step="0.01" min="0" />
-            </div>
-            <div class="form-group" style="flex:1.2;">
-                <label>Typ</label>
-                <select id="typeSelect">
-                    <option value="income">💰 Inkomst</option>
-                    <option value="expense">💸 Utgift</option>
-                </select>
-            </div>
-            <button class="add-btn" id="addBtn">+ Lägg till</button>
-        </div>
-    </div>
-    <div class="list-header">
-        <span>Senaste transaktioner</span>
-        <span id="txCount">0 poster</span>
-    </div>
-    <ul class="transaction-list" id="transactionList">
-        <li class="empty-state"><span>📭</span> Inga transaktioner än</li>
-    </ul>
-</div>
+  </section>
+
+  <section class="section" aria-label="Utgifter per kategori">
+    <div class="section-head"><h2>Utgifter per kategori</h2></div>
+    <div class="card" id="breakdown"></div>
+  </section>
+
+  <section class="section" aria-label="Transaktioner">
+    <div class="section-head"><h2>Transaktioner</h2><span id="count">0 poster</span></div>
+    <div id="txs"></div>
+  </section>
+</main>
+
+<button class="fab" id="openSheet"><span>+</span> Ny transaktion</button>
+
+<div class="backdrop" id="backdrop"></div>
+<form class="sheet" id="sheet" aria-label="Ny transaktion" aria-hidden="true" novalidate>
+  <div class="grab"></div>
+  <div class="seg" role="tablist">
+    <button type="button" class="on" data-type="expense">💸 Utgift</button>
+    <button type="button" data-type="income">💰 Inkomst</button>
+  </div>
+  <div class="amount-wrap">
+    <input id="amount" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Belopp">
+    <em>kr</em>
+  </div>
+  <input class="field" id="desc" type="text" placeholder="Beskrivning, t.ex. Kaffe" maxlength="60" autocomplete="off" aria-label="Beskrivning">
+  <div class="chips-label">Kategori</div>
+  <div class="chips" id="chips"></div>
+  <div class="error" id="error" role="alert"></div>
+  <button class="save" type="submit">Lägg till</button>
+</form>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastAction" hidden>Ångra</button></div>
+
 <script>
-(function() {
-    let transactions = [];
-    let nextId = 1;
-    function updateGreeting() {
-        const now = new Date();
-        const h = now.getHours();
-        const m = now.getMinutes();
-        document.getElementById('currentTimeDisplay').textContent = 
-            `${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;
-        const e = document.getElementById('greetingEmoji');
-        const g = document.getElementById('greetingText');
-        const mot = document.getElementById('motivationText');
-        let msgs = [];
-        if (h >= 5 && h < 12) {
-            e.textContent = '🌅';
-            g.textContent = 'God Morgon! 🌅';
-            msgs = ['Börja dagen med mening 🌟','Vakna och stråla! ☀️','Idag är full av möjligheter ✨','Var den energi du vill ha 💫','Små steg leder till stora vinster 🏆'];
-        } else if (h >= 12 && h < 17) {
-            e.textContent = '☀️';
-            g.textContent = 'God Eftermiddag! ☀️';
-            msgs = ['Fortsätt framåt 💪','Du gör ett bra jobb! 🌟','Håll fokus, var gyllene ✨','Framsteg över perfektion 📈','Få resten av dagen att räknas 🎯'];
-        } else if (h >= 17 && h < 21) {
-            e.textContent = '🌆';
-            g.textContent = 'God Kväll! 🌆';
-            msgs = ['Varva ner med tacksamhet 🙏','Du klarade dagen 💪','Reflektera över dina framgångar 🏅','Vila och ladda 🌙','Imorgon är en ny möjlighet 🌟'];
-        } else {
-            e.textContent = '🌙';
-            g.textContent = 'God Natt! 🌙';
-            msgs = ['Vila gott, dröm stort 💫','Du förtjänar en lugn natt 🛌','Stjärnorna lyser för dig ✨','Imorgon ger nytt hopp 🌅','Sov gott, mästare 🏆'];
-        }
-        mot.textContent = msgs[Math.floor(Math.random() * msgs.length)];
-    }
-    updateGreeting();
-    setInterval(updateGreeting, 60000);
-    function formatCurrency(a) { 
-        return Math.round(a).toLocaleString('sv-SE') + ' kr';
-    }
-    function loadData() {
-        try {
-            const d = localStorage.getItem('mybudget_data_se');
-            if (d) {
-                const p = JSON.parse(d);
-                transactions = p.transactions || [];
-                nextId = p.nextId || 1;
-            }
-        } catch(e) {}
-    }
-    function saveData() {
-        try {
-            localStorage.setItem('mybudget_data_se', JSON.stringify({transactions, nextId}));
-        } catch(e) {}
-    }
-    function render() {
-        let totalIncome = 0, totalExpense = 0;
-        for (let tx of transactions) {
-            if (tx.type === 'income') totalIncome += tx.amount;
-            else totalExpense += tx.amount;
-        }
-        const balance = totalIncome - totalExpense;
-        const b = document.getElementById('balanceDisplay');
-        b.textContent = formatCurrency(balance);
-        b.classList.toggle('negative', balance < 0);
-        document.getElementById('totalIncome').textContent = formatCurrency(totalIncome);
-        document.getElementById('totalExpense').textContent = formatCurrency(totalExpense);
-        document.getElementById('txCount').textContent = transactions.length + ' poster';
-        const list = document.getElementById('transactionList');
-        if (transactions.length === 0) {
-            list.innerHTML = '<li class="empty-state"><span>📭</span> Inga transaktioner än</li>';
-            return;
-        }
-        const sorted = [...transactions].sort((a,b) => b.id - a.id);
-        let html = '';
-        for (let tx of sorted) {
-            const sign = tx.type === 'income' ? '+' : '−';
-            const cls = tx.type === 'income' ? 'income' : 'expense';
-            const cat = tx.type === 'income' ? 'Inkomst' : 'Utgift';
-            const amt = Math.round(tx.amount).toLocaleString('sv-SE') + ' kr';
-            html += `<li class="transaction-item" data-id="${tx.id}">
-                <div class="info">
-                    <span class="title">${tx.description}</span>
-                    <span class="category">${cat}</span>
-                </div>
-                <div class="amount ${cls}">${sign} ${amt}</div>
-                <button class="delete-btn" data-id="${tx.id}">✕</button>
-            </li>`;
-        }
-        list.innerHTML = html;
-        document.querySelectorAll('.delete-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                const id = parseInt(this.dataset.id);
-                transactions = transactions.filter(tx => tx.id !== id);
-                saveData();
-                render();
-            });
-        });
-    }
-    function addTransaction(desc, amount, type) {
-        if (!desc.trim()) { alert('Ange en beskrivning.'); return false; }
-        if (isNaN(amount) || amount <= 0) { alert('Ange ett giltigt belopp > 0.'); return false; }
-        const tx = { id: nextId++, description: desc.trim(), amount, type, date: new Date().toISOString() };
-        transactions.push(tx);
-        saveData();
-        render();
-        return true;
-    }
-    document.getElementById('addBtn').addEventListener('click', function() {
-        const desc = document.getElementById('descInput').value.trim();
-        const amount = parseFloat(document.getElementById('amountInput').value);
-        const type = document.getElementById('typeSelect').value;
-        if (addTransaction(desc, amount, type)) {
-            document.getElementById('descInput').value = '';
-            document.getElementById('amountInput').value = '';
-            document.getElementById('descInput').focus();
-        }
+(function () {
+  'use strict';
+
+  var CATS = {
+    expense: [
+      { k: 'mat',       n: 'Mat',        i: '🛒', c: '#e5989b' },
+      { k: 'kafe',      n: 'Kafé & ute', i: '☕', c: '#d4a373' },
+      { k: 'transport', n: 'Transport',  i: '🚗', c: '#7aa2f7' },
+      { k: 'boende',    n: 'Boende',     i: '🏠', c: '#9d8cff' },
+      { k: 'nojen',     n: 'Nöje',       i: '🎬', c: '#f2c14e' },
+      { k: 'halsa',     n: 'Hälsa',      i: '💊', c: '#5fd0c1' },
+      { k: 'ovrigt',    n: 'Övrigt',     i: '🧾', c: '#8593a6' }
+    ],
+    income: [
+      { k: 'lon',     n: 'Lön',     i: '💼', c: '#6fcf97' },
+      { k: 'frilans', n: 'Frilans', i: '💻', c: '#6fcf97' },
+      { k: 'gava',    n: 'Gåva',    i: '🎁', c: '#6fcf97' },
+      { k: 'inovrigt', n: 'Övrigt', i: '💰', c: '#6fcf97' }
+    ]
+  };
+  var CAT_BY_KEY = {};
+  CATS.expense.concat(CATS.income).forEach(function (c) { CAT_BY_KEY[c.k] = c; });
+  function catOf(tx) {
+    return CAT_BY_KEY[tx.category] || CAT_BY_KEY[tx.type === 'income' ? 'inovrigt' : 'ovrigt'];
+  }
+
+  var STORAGE_KEY = 'mybudget_data_se';
+  var LEGACY_KEY = 'mybudget_data_se';
+  var transactions = [];
+  var nextId = 1;
+  var formType = 'expense';
+  var formCat = 'mat';
+  var toastTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var nf = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 });
+  function money(n) { return nf.format(Math.round(n)) + ' kr'; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
-    document.getElementById('descInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('addBtn').click(); });
-    document.getElementById('amountInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('addBtn').click(); });
-    document.getElementById('resetAllBtn').addEventListener('click', function() {
-        if (transactions.length === 0) return;
-        if (confirm('Ta bort alla transaktioner?')) {
-            transactions = [];
-            nextId = 1;
-            saveData();
-            render();
-        }
+  }
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        transactions = Array.isArray(p.transactions) ? p.transactions : [];
+        nextId = p.nextId || transactions.reduce(function (m, t) { return Math.max(m, t.id); }, 0) + 1;
+      }
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions: transactions, nextId: nextId })); } catch (e) {}
+  }
+
+  /* ---------- header ---------- */
+  function updateHeader() {
+    var now = new Date(), h = now.getHours();
+    var g = h < 5 ? 'God natt' : h < 12 ? 'God morgon' : h < 17 ? 'God eftermiddag' : h < 22 ? 'God kväll' : 'God natt';
+    $('greeting').textContent = g + ' 👋';
+    $('dateLine').textContent = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+  /* ---------- render ---------- */
+  function dayKey(iso) {
+    var d = new Date(iso);
+    return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+  }
+  function dayLabel(iso) {
+    var d = new Date(iso), t = new Date(), y = new Date();
+    y.setDate(t.getDate() - 1);
+    if (dayKey(iso) === dayKey(t.toISOString())) return 'Idag';
+    if (dayKey(iso) === dayKey(y.toISOString())) return 'Igår';
+    return d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'short' });
+  }
+
+  function render() {
+    var inc = 0, exp = 0, byCat = {};
+    transactions.forEach(function (t) {
+      if (t.type === 'income') inc += t.amount;
+      else { exp += t.amount; var k = catOf(t).k; byCat[k] = (byCat[k] || 0) + t.amount; }
     });
-    loadData();
+    var bal = inc - exp;
+    var b = $('balance');
+    b.textContent = money(bal);
+    b.classList.toggle('negative', bal < 0);
+    $('income').textContent = money(inc);
+    $('expense').textContent = money(exp);
+
+    var pct = inc > 0 ? Math.round(exp / inc * 100) : (exp > 0 ? 100 : 0);
+    $('spentPct').textContent = pct + '%';
+    var bar = $('spentBar');
+    bar.style.width = Math.min(pct, 100) + '%';
+    bar.classList.toggle('over', pct > 100);
+
+    renderBreakdown(byCat, exp);
+    renderList();
+  }
+
+  function renderBreakdown(byCat, total) {
+    var box = $('breakdown');
+    var rows = Object.keys(byCat).map(function (k) { return { cat: CAT_BY_KEY[k], v: byCat[k] }; })
+      .sort(function (a, b) { return b.v - a.v; });
+    if (!rows.length) { box.innerHTML = '<div class="muted-note">Inga utgifter ännu</div>'; return; }
+    var stack = rows.map(function (r) {
+      return '<i style="flex:' + r.v + ' 1 0;background:' + r.cat.c + '" title="' + esc(r.cat.n) + '"></i>';
+    }).join('');
+    var legend = rows.slice(0, 5).map(function (r) {
+      return '<li><span class="dot" style="background:' + r.cat.c + '"></span><span class="name">' + r.cat.i + ' ' + esc(r.cat.n) +
+        '</span><span class="pct">' + Math.round(r.v / total * 100) + '%</span><span class="val">' + money(r.v) + '</span></li>';
+    }).join('');
+    box.innerHTML = '<div class="stack">' + stack + '</div><ul class="legend">' + legend + '</ul>';
+  }
+
+  function renderList() {
+    var el = $('txs');
+    $('count').textContent = transactions.length + ' poster';
+    if (!transactions.length) {
+      el.innerHTML = '<div class="empty"><b>📭</b>Inga transaktioner än.<br>Tryck på “Ny transaktion” för att börja.</div>';
+      return;
+    }
+    var sorted = transactions.slice().sort(function (a, b) {
+      return new Date(b.date) - new Date(a.date) || b.id - a.id;
+    });
+    var groups = [], map = {};
+    sorted.forEach(function (t) {
+      var k = dayKey(t.date);
+      if (!map[k]) { map[k] = { label: dayLabel(t.date), items: [], net: 0 }; groups.push(map[k]); }
+      map[k].items.push(t);
+      map[k].net += t.type === 'income' ? t.amount : -t.amount;
+    });
+    el.innerHTML = groups.map(function (g) {
+      var items = g.items.map(function (t) {
+        var c = catOf(t), isIn = t.type === 'income';
+        return '<li class="tx">' +
+          '<div class="tx-icon" style="background:' + c.c + '22">' + c.i + '</div>' +
+          '<div class="tx-main"><div class="tx-title">' + esc(t.description) + '</div><div class="tx-sub">' + esc(c.n) + '</div></div>' +
+          '<div class="tx-amount ' + (isIn ? 'income' : 'expense') + '">' + (isIn ? '+' : '−') + money(t.amount) + '</div>' +
+          '<button class="tx-del" data-id="' + t.id + '" aria-label="Ta bort ' + esc(t.description) + '">✕</button></li>';
+      }).join('');
+      return '<div class="day"><div class="day-label"><span>' + esc(g.label) + '</span></div><ul class="tx-list">' + items + '</ul></div>';
+    }).join('');
+  }
+
+  /* ---------- toast ---------- */
+  function toast(msg, undo) {
+    clearTimeout(toastTimer);
+    $('toastMsg').textContent = msg;
+    var a = $('toastAction');
+    a.hidden = !undo;
+    a.onclick = function () { if (undo) undo(); hideToast(); };
+    $('toast').classList.add('show');
+    toastTimer = setTimeout(hideToast, 4500);
+  }
+  function hideToast() { $('toast').classList.remove('show'); }
+
+  /* ---------- sheet ---------- */
+  function renderChips() {
+    $('chips').innerHTML = CATS[formType].map(function (c) {
+      return '<button type="button" class="chip' + (c.k === formCat ? ' on' : '') + '" data-k="' + c.k + '">' + c.i + ' ' + esc(c.n) + '</button>';
+    }).join('');
+  }
+  function setType(type) {
+    formType = type;
+    formCat = CATS[type][0].k;
+    document.querySelectorAll('.seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.type === type); });
+    renderChips();
+  }
+  function openSheet() {
+    $('error').textContent = '';
+    $('backdrop').classList.add('open');
+    $('sheet').classList.add('open');
+    $('sheet').setAttribute('aria-hidden', 'false');
+    setTimeout(function () { $('amount').focus(); }, 280);
+  }
+  function closeSheet() {
+    $('backdrop').classList.remove('open');
+    $('sheet').classList.remove('open');
+    $('sheet').setAttribute('aria-hidden', 'true');
+    document.activeElement && document.activeElement.blur();
+  }
+
+  function addTransaction(desc, amount, type, category, date) {
+    transactions.push({ id: nextId++, description: desc, amount: amount, type: type, category: category, date: date || new Date().toISOString() });
+    save();
     render();
-    if (transactions.length === 0) {
-        const samples = [
-            { desc: 'Lön', amount: 25000, type: 'income' },
-            { desc: 'Matvaror', amount: 850, type: 'expense' },
-            { desc: 'Kaffe', amount: 45, type: 'expense' },
-            { desc: 'Frilans', amount: 3200, type: 'income' },
-            { desc: 'Restaurang', amount: 380, type: 'expense' }
-        ];
-        for (let s of samples) {
-            addTransaction(s.desc, s.amount, s.type);
-        }
-        nextId = transactions.length + 1;
-        saveData();
-        render();
-    }
+  }
+
+  /* ---------- events ---------- */
+  $('openSheet').addEventListener('click', openSheet);
+  $('backdrop').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  document.querySelector('.seg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b) setType(b.dataset.type);
+  });
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    formCat = b.dataset.k; renderChips();
+  });
+  $('sheet').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var amount = parseFloat($('amount').value.replace(/\s/g, '').replace(',', '.'));
+    var desc = $('desc').value.trim();
+    if (!(amount > 0)) { $('error').textContent = 'Ange ett belopp större än 0.'; $('amount').focus(); return; }
+    if (!desc) desc = catOf({ category: formCat, type: formType }).n;
+    addTransaction(desc, amount, formType, formCat);
+    $('amount').value = ''; $('desc').value = '';
+    closeSheet();
+    toast('Transaktion tillagd ✓');
+  });
+  $('txs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tx-del'); if (!b) return;
+    var id = parseInt(b.dataset.id, 10);
+    var idx = transactions.findIndex(function (t) { return t.id === id; });
+    if (idx < 0) return;
+    var removed = transactions.splice(idx, 1)[0];
+    save(); render();
+    toast('Transaktion borttagen', function () {
+      transactions.push(removed); save(); render();
+    });
+  });
+  $('resetBtn').addEventListener('click', function () {
+    if (!transactions.length) return;
+    if (!confirm('Ta bort alla transaktioner?')) return;
+    var backup = transactions.slice();
+    transactions = []; nextId = 1; save(); render();
+    toast('Allt rensat', function () {
+      transactions = backup;
+      nextId = backup.reduce(function (m, t) { return Math.max(m, t.id); }, 0) + 1;
+      save(); render();
+    });
+  });
+
+  /* ---------- init ---------- */
+  load();
+  updateHeader();
+  setInterval(updateHeader, 60000);
+  setType('expense');
+
+  if (!transactions.length) {
+    var day = 86400000, now = Date.now();
+    [
+      ['Lön', 25000, 'income', 'lon', 0],
+      ['Matvaror', 850, 'expense', 'mat', 0],
+      ['Kaffe', 45, 'expense', 'kafe', 0],
+      ['Frilans', 3200, 'income', 'frilans', 1],
+      ['Restaurang', 380, 'expense', 'kafe', 1],
+      ['Månadskort', 890, 'expense', 'transport', 2]
+    ].forEach(function (s) {
+      transactions.push({ id: nextId++, description: s[0], amount: s[1], type: s[2], category: s[3], date: new Date(now - s[4] * day).toISOString() });
+    });
+    save();
+  }
+  render();
 })();
 </script>
 </body>
