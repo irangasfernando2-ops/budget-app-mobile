@@ -2942,8 +2942,8 @@ class IrangaHomeCard extends HTMLElement {
     //   background: "auto"            cycles morning/afternoon/evening/night.jpg
     //               "/local/bg.jpg"   one fixed image
     //               false             no photo, gradient only
-    //   theme: "pro" | "classic"   pro (default) is the clean slate look;
-    //         classic brings back the festive palette and decoration
+    //   theme: "classic" | "pro"   classic (default) is the festive look;
+    //         pro is the clean slate look, no decoration
     //   decor: "christmas" | "leaves" | "waves" | "none"   (classic only)
     //   palette: "christmas" | "autumn" | "winter"
     //   tint: 0..1                    how strongly the gradient veils the photo
@@ -2979,10 +2979,10 @@ class IrangaHomeCard extends HTMLElement {
     );
 
     // --- theme ---
-    // "pro" (default): slate palette, no snow or sleigh, quiet panels.
-    // "classic": the festive look, exactly as before. Set decor / palette /
-    // background alongside theme: classic to choose which.
-    this._pro = this._config.theme !== "classic";
+    // "classic" (default): the festive look, exactly as before. Set decor /
+    // palette / background to choose which season it wears.
+    // "pro": slate palette, no snow or sleigh, quiet panels.
+    this._pro = this._config.theme === "pro";
     if (this._pro) {
       this._config.palette = "slate";
       this._config.decor = "none";
