@@ -927,8 +927,8 @@ const PALETTES = {
     veil: [[10, 14, 21], [16, 23, 34], [22, 31, 45]],
   },
   christmas: {
-    stops: ["#3d0810", "#6b1019", "#8f1622", "#a81d28", "#b8242f"],
-    glow: ["rgba(232,199,90,.22)", "rgba(255,120,90,.20)"],
+    stops: ["#2a050b", "#4a0b14", "#701320", "#8e1a28", "#a6212e"],
+    glow: ["rgba(244,206,130,.26)", "rgba(40,150,105,.20)"],
     veil: [[61, 8, 16], [143, 22, 34], [184, 36, 47]],
   },
   autumn: {
@@ -2926,6 +2926,148 @@ const CSS = `
     .wrap.pro { padding: 12px; border-radius: 22px; }
     .wrap.pro .hero { padding: 18px; }
   }
+
+  /* =====================================================================
+     CHRISTMAS POLISH  (the default theme). Scoped to .wrap.xmas: deep
+     burgundy glass, gold instead of white for "active", a string of fairy
+     lights along the top. theme: pro or another palette leaves it alone.
+     ===================================================================== */
+  .wrap.xmas {
+    --gold: 244,206,130;
+    --gold-hi: linear-gradient(145deg, #f8e3a6, #e2b45a);
+    --x-surface: rgba(34,4,10,.36);
+    --x-surface-hi: rgba(52,8,16,.46);
+    --x-line: rgba(255,226,176,.15);
+    --x-mute: rgba(255,228,190,.66);
+    --ac: 244,206,130; --ac2: 255,120,90;
+    border-radius: 28px;
+    padding: 30px 18px 18px;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    box-shadow: inset 0 0 0 1px rgba(255,226,176,.12), inset 0 1px 0 rgba(255,240,210,.18);
+  }
+  .wrap.xmas.solo { padding: 12px; border-radius: 22px; box-shadow: none; }
+
+  /* the vignette: pulls the eye to the middle, keeps the corners rich */
+  .wrap.xmas .decor:first-of-type { z-index: 1; }
+
+  /* ---- fairy lights ---- */
+  .wrap.xmas::before, .wrap.xmas::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 24px;
+    z-index: 4; pointer-events: none;
+    background-repeat: repeat-x;
+    background-size: 120px 24px, 120px 24px, 100% 24px;
+    animation: xtwinkle 2.8s ease-in-out infinite;
+  }
+  .wrap.xmas::before {
+    background-image:
+      radial-gradient(circle at 50% 10px, #ff6a5c 0 3.2px, rgba(255,106,92,.35) 4px, transparent 7px),
+      radial-gradient(circle at 50% 10px, #7be6a8 0 3.2px, rgba(123,230,168,.35) 4px, transparent 7px),
+      linear-gradient(rgba(255,236,200,.22), rgba(255,236,200,.22));
+    background-position: 0 0, 60px 0, 0 4px;
+    background-size: 120px 24px, 120px 24px, 100% 1px;
+  }
+  .wrap.xmas::after {
+    background-image:
+      radial-gradient(circle at 50% 10px, #ffd86a 0 3.2px, rgba(255,216,106,.35) 4px, transparent 7px),
+      radial-gradient(circle at 50% 10px, #86bcff 0 3.2px, rgba(134,188,255,.35) 4px, transparent 7px);
+    background-position: 30px 0, 90px 0;
+    background-size: 120px 24px, 120px 24px;
+    animation-delay: -1.4s;
+  }
+  .wrap.xmas.solo::before, .wrap.xmas.solo::after { display: none; }
+  @keyframes xtwinkle { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wrap.xmas::before, .wrap.xmas::after { animation: none; }
+  }
+
+  /* ---- surfaces ---- */
+  .wrap.xmas .glass,
+  .wrap.xmas.has-bg .glass {
+    background: var(--x-surface);
+    border: 1px solid var(--x-line);
+    border-radius: 22px;
+    box-shadow: inset 0 1px 0 rgba(255,240,210,.08), 0 14px 34px rgba(20,0,4,.32);
+    backdrop-filter: blur(16px) saturate(125%);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+  }
+  .wrap.xmas .label,
+  .wrap.xmas.has-bg .label {
+    font-size: 11px; letter-spacing: 1.7px; font-weight: 650; color: var(--x-mute);
+  }
+  .wrap.xmas .sec > .label { display: block; margin: 6px 4px 10px; }
+
+  /* ---- header ---- */
+  .wrap.xmas .hero { padding: 22px 26px; }
+  .wrap.xmas .hero .clock {
+    font-weight: 250; letter-spacing: -1.5px;
+    background: linear-gradient(180deg, #fff7e4 20%, #f1d79a 120%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
+  .wrap.xmas .hero .greet, .wrap.xmas .hero-r .cond { color: var(--x-mute); }
+  .wrap.xmas .hero-sep { background: var(--x-line); }
+  .wrap.xmas .hero-r .temp { font-weight: 300; }
+  .wrap.xmas .lang { background: rgba(34,4,10,.4); border: 1px solid var(--x-line); }
+  .wrap.xmas .lang button { color: var(--x-mute); }
+  .wrap.xmas .lang button.on { background: var(--gold-hi); color: #2e1406; }
+
+  /* ---- people ---- */
+  .wrap.xmas .person.home { border-color: rgba(150,235,185,.38); }
+  .wrap.xmas .person .st { background: rgba(255,255,255,.08); color: var(--x-mute); }
+
+  /* ---- active states go gold instead of white ---- */
+  .wrap.xmas .tabs { background: var(--x-surface); border: 1px solid var(--x-line); }
+  .wrap.xmas .tab { color: var(--x-mute); }
+  .wrap.xmas .tab.active { background: var(--gold-hi); color: #2e1406; }
+  .wrap.xmas .mode,
+  .wrap.xmas.has-bg .mode { background: var(--x-surface); border-color: var(--x-line); }
+  .wrap.xmas .mode:hover { background: var(--x-surface-hi); }
+  .wrap.xmas .mode.active,
+  .wrap.xmas.has-bg .mode.active { background: var(--gold-hi); color: #2e1406; border-color: transparent; box-shadow: 0 8px 22px rgba(20,0,4,.4), 0 0 0 1px rgba(255,236,190,.4) inset; }
+  .wrap.xmas .mode.active .mi { background: rgba(46,20,6,.14); color: #2e1406; box-shadow: none; }
+  .wrap.xmas .chip,
+  .wrap.xmas.has-bg .chip { background: var(--x-surface); border-color: var(--x-line); }
+  .wrap.xmas .chip:hover { background: var(--x-surface-hi); }
+  .wrap.xmas .chip.active,
+  .wrap.xmas.has-bg .chip.on { background: var(--gold-hi); color: #2e1406; }
+  .wrap.xmas .fx button { background: var(--x-surface); border-color: var(--x-line); }
+  .wrap.xmas .fx button.on,
+  .wrap.xmas .alb-tab.on,
+  .wrap.xmas .srch-types button.on,
+  .wrap.xmas .eq-sw button.on { background: var(--gold-hi); color: #2e1406; border-color: transparent; }
+
+  /* ---- lights ---- */
+  .wrap.xmas .light { padding: 15px 16px 16px; }
+  .wrap.xmas .light.on { border-color: rgba(var(--lc), calc(var(--lg) * .5)); }
+  .wrap.xmas .bulb::before { border-width: 2.5px; }
+  .wrap.xmas .pwr { background: rgba(255,255,255,.1); }
+  .wrap.xmas input[type=range] { background: rgba(255,230,190,.2); }
+  .wrap.xmas input[type=range]::-webkit-slider-thumb { background: #fff3d6; box-shadow: 0 0 0 4px rgba(255,226,176,.14), 0 1px 5px rgba(20,0,4,.5); }
+  .wrap.xmas input[type=range]::-moz-range-thumb { background: #fff3d6; box-shadow: 0 0 0 4px rgba(255,226,176,.14), 0 1px 5px rgba(20,0,4,.5); }
+
+  /* ---- music, devices ---- */
+  .wrap.xmas .dev,
+  .wrap.xmas .mood,
+  .wrap.xmas.has-bg .mood,
+  .wrap.xmas .prof,
+  .wrap.xmas .amb,
+  .wrap.xmas .spk,
+  .wrap.xmas .radio { background: var(--x-surface); border-color: var(--x-line); }
+  .wrap.xmas .mood:hover { background: var(--x-surface-hi); border-color: rgba(255,226,176,.28); }
+
+  /* the same narrow layout, driven by the card's own width */
+  .wrap.xmas { container-type: inline-size; }
+  @container (max-width: 820px) {
+    .wrap.xmas .hero { flex-direction: column; align-items: stretch; gap: 16px; }
+    .wrap.xmas .hero-sep { width: auto; height: 1px; align-self: auto; }
+    .wrap.xmas .hero-r { text-align: left; }
+    .wrap.xmas .person { grid-column: span 6; }
+    .wrap.xmas .modes { grid-column: span 12; }
+  }
+  @media (max-width: 520px) {
+    .wrap.xmas:not(.solo) { padding: 28px 12px 12px; border-radius: 24px; }
+  }
 `;
 
 class IrangaHomeCard extends HTMLElement {
@@ -4522,7 +4664,7 @@ class IrangaHomeCard extends HTMLElement {
     const E = ENTITIES;
     const T = this._str();
     const root = document.createElement("div");
-    root.className = (this._one ? "wrap solo" : "wrap") + (this._pro ? " pro" : "");
+    root.className = (this._one ? "wrap solo" : "wrap") + (this._pro ? " pro" : this._config.palette === "christmas" ? " xmas" : "");
 
     const S = this._show;
     const blocks = [];
