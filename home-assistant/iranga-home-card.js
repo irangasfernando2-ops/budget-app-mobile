@@ -786,6 +786,7 @@ const STRINGS = {
   en: {
     lang_en: "EN", lang_sv: "SV",
     outside: "Outside",
+    wx_hum: "humidity", wx_wind: "wind",
     g_night: "Good night", g_morning: "Good morning",
     g_afternoon: "Good afternoon", g_evening: "Good evening",
     home: "Home", away: "Away", unavailable: "Unavailable",
@@ -852,6 +853,7 @@ const STRINGS = {
   sv: {
     lang_en: "EN", lang_sv: "SV",
     outside: "Ute",
+    wx_hum: "luftfuktighet", wx_wind: "vind",
     g_night: "God natt", g_morning: "God morgon",
     g_afternoon: "God eftermiddag", g_evening: "God kväll",
     home: "Hemma", away: "Borta", unavailable: "Otillgänglig",
@@ -942,6 +944,83 @@ const PALETTES = {
     veil: [[15, 27, 61], [43, 74, 118], [74, 127, 160]],
   },
 };
+
+// The glass bulb drawn in every light tile. All colour comes from CSS
+// (--lc / --lg on the tile), so one drawing serves every lamp and every state.
+const BULB_SVG =
+  `<svg viewBox="0 0 48 66" aria-hidden="true">` +
+  `<path class="b-glass" d="M24 3C12 3 5 12 5 22c0 7 4 12 8 16 2 2 3 4 3 7v2h16v-2c0-3 1-5 3-7 4-4 8-9 8-16C43 12 36 3 24 3z"/>` +
+  `<path class="b-shine" d="M12 17c1-5 5-8 9-9"/>` +
+  `<path class="b-fil" d="M20 45V30l4 5 4-5v15"/>` +
+  `<rect class="b-base" x="16" y="49" width="16" height="4" rx="1.6"/>` +
+  `<rect class="b-base" x="17" y="54" width="14" height="4" rx="1.6"/>` +
+  `<path class="b-base" d="M20 59h8l-1.6 4.4h-4.8z"/>` +
+  `</svg>`;
+
+// Little animated weather pictures, drawn in code so there is nothing to
+// download. They are only rebuilt when the weather or time of day changes,
+// so their animations are never restarted by an ordinary state update.
+function wxIcon(state, night) {
+  const cloud = (x, y, k, fill) =>
+    `<g transform="translate(${x} ${y}) scale(${k})"><path fill="${fill}" d="M20 44c-8 0-12-6-10-12 2-6 8-8 12-6 2-8 10-12 18-8 6 3 8 8 7 12 6 0 9 6 7 10-1 3-4 4-7 4z"/></g>`;
+  const sun = (cx, cy, r) =>
+    `<g><animateTransform attributeName="transform" type="rotate" values="0 ${cx} ${cy};360 ${cx} ${cy}" dur="40s" repeatCount="indefinite"/>` +
+    [0, 45, 90, 135, 180, 225, 270, 315].map((a) =>
+      `<line x1="${cx}" y1="${cy - r - 4}" x2="${cx}" y2="${cy - r - 9}" stroke="#ffc94a" stroke-width="2.6" stroke-linecap="round" transform="rotate(${a} ${cx} ${cy})"/>`
+    ).join("") + `</g>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#ffd25a" opacity=".22"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffd25a"/><circle cx="${cx - r * 0.3}" cy="${cy - r * 0.3}" r="${r * 0.45}" fill="#fff0b0" opacity=".7"/>`;
+  const moon = (cx, cy, r) =>
+    `<path fill="#f6e7b0" d="M${cx + r * 0.3} ${cy - r} A${r} ${r} 0 1 0 ${cx + r} ${cy + r * 0.3} A${r * 0.78} ${r * 0.78} 0 1 1 ${cx + r * 0.3} ${cy - r}z"/>` +
+    `<circle cx="${cx + r * 1.2}" cy="${cy - r * 0.9}" r="1.4" fill="#fff6d0"><animate attributeName="opacity" values="1;.2;1" dur="2.4s" repeatCount="indefinite"/></circle>` +
+    `<circle cx="${cx + r * 0.5}" cy="${cy - r * 1.3}" r="1" fill="#fff6d0"><animate attributeName="opacity" values=".2;1;.2" dur="3s" repeatCount="indefinite"/></circle>`;
+  const drops = (n) => {
+    let o = "";
+    for (let i = 0; i < n; i++) {
+      const x = 22 + i * (22 / Math.max(n - 1, 1)) * 1.4;
+      const d = (i * 0.37) % 1.1;
+      o += `<line x1="${x}" y1="46" x2="${x - 3}" y2="53" stroke="#6fb4ff" stroke-width="2.6" stroke-linecap="round" opacity="0">` +
+        `<animate attributeName="opacity" values="0;1;0" dur="1.1s" begin="${d}s" repeatCount="indefinite"/>` +
+        `<animateTransform attributeName="transform" type="translate" values="0 -3;-3 9" dur="1.1s" begin="${d}s" repeatCount="indefinite"/></line>`;
+    }
+    return o;
+  };
+  const flakes = () =>
+    [24, 34, 44].map((x, i) =>
+      `<circle cx="${x}" cy="48" r="2.2" fill="#fff" opacity="0">` +
+      `<animate attributeName="opacity" values="0;1;0" dur="2.4s" begin="${i * 0.7}s" repeatCount="indefinite"/>` +
+      `<animateTransform attributeName="transform" type="translate" values="0 -2;${i % 2 ? 3 : -3} 12" dur="2.4s" begin="${i * 0.7}s" repeatCount="indefinite"/></circle>`
+    ).join("");
+  const bolt =
+    `<path fill="#ffd25a" d="M34 40l-9 12h7l-3 10 12-15h-8z"><animate attributeName="opacity" values="1;.25;1;1;.4;1" dur="2.2s" repeatCount="indefinite"/></path>`;
+  const fog = [48, 54, 60].map((y, i) =>
+    `<line x1="${14 + i * 3}" y1="${y}" x2="${50 - i * 3}" y2="${y}" stroke="#cfd8e6" stroke-width="3" stroke-linecap="round" opacity=".85"/>`
+  ).join("");
+  const wind = [26, 36, 46].map((y, i) =>
+    `<path d="M10 ${y}h${30 - i * 6}c6 0 6-8 0-8" fill="none" stroke="#d6e0ef" stroke-width="3" stroke-linecap="round"/>`
+  ).join("");
+
+  const white = "#f4f8ff", grey = "#aebbd1", dark = "#7f8da6";
+  let body = "";
+  switch (state) {
+    case "sunny": body = sun(32, 32, 12); break;
+    case "clear-night": body = moon(30, 32, 14); break;
+    case "partlycloudy":
+      body = (night ? moon(22, 24, 10) : sun(22, 24, 9)) + cloud(8, 10, 0.9, white); break;
+    case "cloudy": body = cloud(2, 0, 0.8, grey) + cloud(10, 10, 0.9, white); break;
+    case "fog": body = cloud(6, 2, 0.9, white) + fog; break;
+    case "rainy": body = cloud(4, 2, 0.95, white) + drops(3); break;
+    case "pouring": body = cloud(4, 2, 0.95, grey) + drops(5); break;
+    case "snowy": body = cloud(4, 2, 0.95, white) + flakes(); break;
+    case "snowy-rainy": body = cloud(4, 2, 0.95, white) + drops(2) + flakes(); break;
+    case "hail": body = cloud(4, 2, 0.95, grey) + flakes(); break;
+    case "lightning": body = cloud(4, 0, 0.95, dark) + bolt; break;
+    case "lightning-rainy": body = cloud(4, 0, 0.95, dark) + bolt + drops(2); break;
+    case "windy": case "windy-variant": body = wind; break;
+    default: body = night ? moon(30, 32, 14) : cloud(6, 6, 0.95, white);
+  }
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
+}
 
 const WEATHER_WORDS = {
   "clear-night": "Clear night",
@@ -3068,6 +3147,68 @@ const CSS = `
   @media (max-width: 520px) {
     .wrap.xmas:not(.solo) { padding: 28px 12px 12px; border-radius: 24px; }
   }
+
+  /* =====================================================================
+     VISUAL UPGRADE: outside weather + light tiles (all themes)
+     ===================================================================== */
+
+  /* ---- weather ---- */
+  .hero-r { min-width: 0; }
+  .wx-main { display: inline-flex; align-items: center; gap: 14px; margin-top: 8px; }
+  .wx-ic { width: 66px; height: 66px; flex: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.28)); }
+  .wx-ic svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .wx-t { text-align: inherit; }
+  .hero-r .wx-main .temp { margin-top: 0; font-size: clamp(38px, 6vw, 56px); }
+  .hero-r .wx-main .cond { margin-top: 6px; }
+  .wx-meta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: inherit; margin-top: 12px; }
+  .hero-r { text-align: right; }
+  .hero-r .wx-meta { justify-content: flex-end; }
+  .wx-meta span {
+    display: inline-flex; align-items: baseline; gap: 5px;
+    padding: 5px 11px; border-radius: 99px; font-size: 12px;
+    background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.1);
+    color: rgba(255,255,255,.72); white-space: nowrap;
+  }
+  .wx-meta span b { color: #fff; font-weight: 650; font-variant-numeric: tabular-nums; }
+  @media (max-width: 820px) { .hero-r .wx-meta { justify-content: flex-start; } }
+  @container (max-width: 820px) { .hero-r .wx-meta { justify-content: flex-start; } }
+
+  /* ---- light tiles: a real bulb that glows in the lamp's own colour ---- */
+  .light .bulb { position: relative; height: 92px; margin: 6px 0 0; }
+  .light .bulb::before { content: none; }
+  .light .bulb::after {
+    content: ""; position: absolute; left: 50%; top: 46%;
+    width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--lc), calc(var(--lg) * .6)) 0%, rgba(var(--lc), calc(var(--lg) * .22)) 38%, transparent 68%);
+    opacity: 0; transition: opacity .5s; pointer-events: none;
+  }
+  .light.on .bulb::after { opacity: 1; }
+  .bulb svg { position: relative; z-index: 1; width: 52px; height: 72px; overflow: visible; transition: transform .25s; }
+  .bulb:active svg { transform: scale(.94); }
+  .bulb .b-glass { fill: rgba(255,255,255,.05); stroke: rgba(255,255,255,.34); stroke-width: 1.7; transition: fill .4s, stroke .4s, filter .4s; }
+  .bulb .b-fil { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke .4s, filter .4s; }
+  .bulb .b-base { fill: rgba(255,255,255,.2); transition: fill .4s; }
+  .bulb .b-shine { fill: none; stroke: rgba(255,255,255,.28); stroke-width: 2; stroke-linecap: round; }
+  .light.on .bulb .b-glass {
+    fill: rgba(var(--lc), calc(.28 + var(--lg) * .62));
+    stroke: rgba(var(--lc), .95);
+    filter: drop-shadow(0 0 calc(3px + var(--lg) * 11px) rgba(var(--lc), .85));
+  }
+  .light.on .bulb .b-fil { stroke: #fffbe9; filter: drop-shadow(0 0 3px rgba(255,255,255,.9)); }
+  .light.on .bulb .b-base { fill: rgba(255,255,255,.55); }
+  .light.on .bulb .b-shine { stroke: rgba(255,255,255,.7); }
+  .light.one .bulb { height: auto; min-height: 120px; }
+  .light.one .bulb svg { width: 78px; height: 108px; }
+  .light.one .bulb::after { width: 190px; height: 190px; margin: -95px 0 0 -95px; }
+
+  /* the brightness read-out sits under the bulb, the slider fills in the lamp's colour */
+  .light .pct { font-size: 13px; font-weight: 600; letter-spacing: .2px; margin-top: 2px; }
+  .light.on .pct { color: rgba(255,255,255,.92); }
+  .wrap .light input[type=range] {
+    height: 6px;
+    background: linear-gradient(90deg, rgba(var(--lc), .95) 0, rgba(var(--lc), .95) var(--p, 0%), rgba(255,255,255,.16) var(--p, 0%), rgba(255,255,255,.16) 100%);
+  }
+  .wrap .light:not(.on) input[type=range] { background: rgba(255,255,255,.14); }
 `;
 
 class IrangaHomeCard extends HTMLElement {
@@ -4416,7 +4557,7 @@ class IrangaHomeCard extends HTMLElement {
       `values="${a0} ${hx} ${hy};${a1} ${hx} ${hy};${a0} ${hx} ${hy}" ` +
       `dur="0.8s" begin="${begin}s" repeatCount="indefinite"/>` +
       `<path d="${d}" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
-      `<path d="${d.split(" ").slice(-3).join(" ").replace(/^L/, "M")}" stroke="#2b1a0e" stroke-width="3" stroke-linecap="round" fill="none" opacity=".0"/></g>`;
+      `<circle cx="${d.match(/L([\d.]+) [\d.]+$/)[1]}" cy="${d.match(/L[\d.]+ ([\d.]+)$/)[1]}" r="1.9" fill="#2b1a0e"/></g>`;
     const far = "#5e3d1d", near = "#7a4d26";
     return (
       `<g>` +
@@ -4722,8 +4863,14 @@ class IrangaHomeCard extends HTMLElement {
           <div class="hero-sep"></div>
           <div class="hero-r" id="wx">
             <div class="label">${T.outside}</div>
-            <div class="temp" id="wxtemp">--\u00b0</div>
-            <div class="cond" id="wxcond">\u2014</div>
+            <div class="wx-main">
+              <div class="wx-ic" id="wxic"></div>
+              <div class="wx-t">
+                <div class="temp" id="wxtemp">--\u00b0</div>
+                <div class="cond" id="wxcond">\u2014</div>
+              </div>
+            </div>
+            <div class="wx-meta" id="wxmeta"></div>
           </div>
         </div>`);
 
@@ -4753,7 +4900,7 @@ class IrangaHomeCard extends HTMLElement {
                   <div class="label">${l.name}</div>
                   <button class="pwr" id="pwr${i}" title="${T.toggle}">\u23fb</button>
                 </div>
-                <div class="bulb" id="bulb${i}"></div>
+                <div class="bulb" id="bulb${i}">${BULB_SVG}</div>
                 <div class="pct" id="pct${i}"></div>
                 <input type="range" min="1" max="100" value="1" id="dim${i}" />
                 ${solo || this._wantsColour(l.id)
@@ -5285,6 +5432,7 @@ class IrangaHomeCard extends HTMLElement {
       dim.addEventListener("pointerdown", () => (this._dragging = i));
       dim.addEventListener("input", () => {
         root.querySelector(`#pct${i}`).textContent = `${dim.value}%`;
+        dim.style.setProperty("--p", `${dim.value}%`);
       });
       const commit = () => {
         if (this._dragging !== i) return;
@@ -5770,6 +5918,26 @@ class IrangaHomeCard extends HTMLElement {
     if (q("#wxtemp")) {
       q("#wxtemp").textContent = wx ? `${Math.round(wx.attributes.temperature)}°` : "--°";
       q("#wxcond").textContent = wx ? WEATHER_TEXT(wx.state) : "—";
+      // picture: night comes from the sun entity when there is one, the clock when not
+      const sun = this._s("sun.sun");
+      const h = new Date().getHours();
+      const night = sun ? sun.state === "below_horizon" : h < 6 || h >= 21;
+      const key = wx ? `${wx.state}|${night}` : "none";
+      if (key !== this._wxKey) {
+        this._wxKey = key;
+        q("#wxic").innerHTML = wx ? wxIcon(wx.state, night) : "";
+      }
+      const a = wx ? wx.attributes : {};
+      const bits = [];
+      if (Number.isFinite(Number(a.humidity)) && a.humidity !== null)
+        bits.push(`<span><b>${Math.round(a.humidity)}%</b> ${T.wx_hum}</span>`);
+      if (Number.isFinite(Number(a.wind_speed)) && a.wind_speed !== null)
+        bits.push(`<span><b>${Math.round(a.wind_speed)}</b> ${a.wind_speed_unit || "km/h"} ${T.wx_wind}</span>`);
+      const meta = bits.join("");
+      if (meta !== this._wxMeta) {
+        this._wxMeta = meta;
+        q("#wxmeta").innerHTML = meta;
+      }
     }
 
     // people
@@ -5894,6 +6062,7 @@ class IrangaHomeCard extends HTMLElement {
       const p = on && b ? Math.round((b / 255) * 100) : on ? 100 : 0;
       if (this._dragging !== i) {
         dim.value = Math.max(1, p);
+        dim.style.setProperty("--p", on ? `${p}%` : "0%");
         pct.textContent = on ? `${p}%` : T.off;
       }
     });
