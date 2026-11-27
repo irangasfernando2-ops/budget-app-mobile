@@ -3209,6 +3209,29 @@ const CSS = `
     background: linear-gradient(90deg, rgba(var(--lc), .95) 0, rgba(var(--lc), .95) var(--p, 0%), rgba(255,255,255,.16) var(--p, 0%), rgba(255,255,255,.16) 100%);
   }
   .wrap .light:not(.on) input[type=range] { background: rgba(255,255,255,.14); }
+
+  /* ---- photos behind the light tiles ----
+     A picture of the room or lamp: dim and grey while the light is off,
+     full colour when it is on, with a gradient so the name and slider
+     stay readable over any photo. */
+  .light .photo {
+    position: absolute; inset: 0; z-index: 0;
+    background-size: cover; background-position: center;
+    opacity: 0; transition: opacity .5s ease, filter .5s ease;
+  }
+  .light.has-photo { min-height: 236px; }
+  .light.has-photo .photo { opacity: .6; filter: grayscale(.9) brightness(.75); }
+  .light.has-photo.on .photo { opacity: .95; filter: none; }
+  .light.has-photo::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(14,4,8,.62) 0%, rgba(14,4,8,.12) 38%, rgba(14,4,8,.2) 58%, rgba(14,4,8,.78) 100%);
+  }
+  .light.has-photo.on::after { opacity: .55; }
+  .light.has-photo .label { text-shadow: 0 1px 8px rgba(0,0,0,.65); color: rgba(255,255,255,.92); }
+  .light.has-photo .pct { text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+  .light.has-photo .bulb svg { filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+  .light.has-photo:not(.on) .bulb svg { opacity: .8; }
 `;
 
 class IrangaHomeCard extends HTMLElement {
@@ -3241,6 +3264,15 @@ class IrangaHomeCard extends HTMLElement {
     //         uses it can switch with the EN/SV control and that choice is
     //         remembered in that browser from then on.
     //
+    //   photos: a picture behind each light tile. Either leave it alone and put
+    //         files in /config/www/lights/ named after the tile
+    //         (window-lamp.jpg, living-area.jpg, led-strip.jpg ...), or set
+    //         them by hand:
+    //            photos:
+    //              light.entrance_lampa: /local/entrance.jpg
+    //              light.bed_room: { on: /local/bed_on.jpg, off: /local/bed_off.jpg }
+    //         photo_folder: where to look for those named files (default
+    //         /local/lights). photos: false turns pictures off.
     //   light: one light on its own card. Takes the entity id or the name:
     //            light: light.entrance_lampa
     //            light: Entrance
@@ -3337,7 +3369,10 @@ class IrangaHomeCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (!this._built) this._build();
+    if (!this._built) {
+      this._build();
+      this._probePhotos();
+    }
     this._paint();
   }
 
@@ -4841,6 +4876,49 @@ class IrangaHomeCard extends HTMLElement {
   }
 
   // ---------- build DOM once ----------
+  // ---------- light photos ----------
+  // Where a tile's picture comes from, first match wins:
+  //   1. the single-light card's own image_on / image_off
+  //   2. image_on / image_off on the light's entry in ENTITIES.lights
+  //   3. photos: in the card config  { light.entrance_lampa: /local/x.jpg }
+  //      (a path, or { on: path, off: path })
+  //   4. a file named after the tile in the photo folder, found on its own:
+  //      /local/lights/window-lamp.jpg for the tile called "Window Lamp"
+  _photoSlug(name) {
+    return String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+
+  _photoFor(l) {
+    if (l.on || l.off) return { on: l.on || l.off, off: l.off || l.on };
+    if (l.image_on || l.image_off) {
+      return { on: l.image_on || l.image_off, off: l.image_off || l.image_on };
+    }
+    const cfg = this._config.photos;
+    const c = cfg && cfg[l.id];
+    if (typeof c === "string") return { on: c, off: c };
+    if (c && (c.on || c.off)) return { on: c.on || c.off, off: c.off || c.on };
+    const found = this._photoFound && this._photoFound[l.id];
+    return found ? { on: found, off: found } : null;
+  }
+
+  // Looks once for a picture named after each tile. A missing file costs one
+  // quiet failed request; a found one is remembered and the tile repainted.
+  _probePhotos() {
+    if (this._config.photos === false || this._one) return;
+    const folder = String(this._config.photo_folder || "/local/lights").replace(/\/+$/, "");
+    this._photoFound = this._photoFound || {};
+    ENTITIES.lights.forEach((l) => {
+      if (this._photoFor(l)) return;
+      const url = `${folder}/${this._photoSlug(l.name)}.jpg`;
+      const img = new Image();
+      img.onload = () => {
+        this._photoFound[l.id] = url;
+        this._paint();
+      };
+      img.src = url;
+    });
+  }
+
   _build() {
     const E = ENTITIES;
     const T = this._str();
@@ -4895,7 +4973,7 @@ class IrangaHomeCard extends HTMLElement {
       const solo = !!this._one;
       const cards = this._lightList.map((l, i) => `
               <div class="glass light${solo ? " one" : ""}" id="light${i}">
-                ${solo ? `<div class="photo" id="photo${i}"></div>` : ""}
+                <div class="photo" id="photo${i}"></div>
                 <div class="top">
                   <div class="label">${l.name}</div>
                   <button class="pwr" id="pwr${i}" title="${T.toggle}">\u23fb</button>
@@ -6036,11 +6114,17 @@ class IrangaHomeCard extends HTMLElement {
       card.classList.toggle("on", on);
       dim.disabled = false;
 
-      // single-light card: swap its own picture on and off
+      // photo behind the tile: the "on" picture while lit, the "off" one (or the
+      // same picture, dimmed by CSS) while not
       if (photo) {
-        const src = on ? l.on : l.off;
+        const pic = this._photoFor(l);
+        const src = pic ? (on ? pic.on : pic.off) : null;
+        card.classList.toggle("has-photo", !!src);
         if (src) {
-          photo.style.backgroundImage = `url("${src}")`;
+          if (photo.dataset.src !== src) {
+            photo.dataset.src = src;
+            photo.style.backgroundImage = `url("${src}")`;
+          }
           photo.classList.add("show");
         } else {
           photo.classList.remove("show");
