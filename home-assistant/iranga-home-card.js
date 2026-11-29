@@ -725,6 +725,7 @@ const SWATCHES = [
   [70, 110, 220],   // deep blue
   [150, 95, 220],   // violet
   [236, 100, 170],  // pink
+  [255, 0, 255],    // magenta
 ];
 
 const WHITES = [
@@ -1019,6 +1020,9 @@ function wxIcon(state, night) {
     case "windy": case "windy-variant": body = wind; break;
     default: body = night ? moon(30, 32, 14) : cloud(6, 6, 0.95, white);
   }
+  const calm = typeof window !== "undefined" && window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm) body = body.replace(/<animate(Transform)?\b[^>]*\/>/g, "");
   return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
 }
 
@@ -3185,6 +3189,7 @@ const CSS = `
   .light.on .bulb::after { opacity: 1; }
   .bulb svg { position: relative; z-index: 1; width: 52px; height: 72px; overflow: visible; transition: transform .25s; }
   .bulb:active svg { transform: scale(.94); }
+  .bulb:focus-visible { outline: 2px solid rgba(var(--lc), .9); outline-offset: 4px; border-radius: 18px; }
   .bulb .b-glass { fill: rgba(255,255,255,.05); stroke: rgba(255,255,255,.34); stroke-width: 1.7; transition: fill .4s, stroke .4s, filter .4s; }
   .bulb .b-fil { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke .4s, filter .4s; }
   .bulb .b-base { fill: rgba(255,255,255,.2); transition: fill .4s; }
@@ -3232,6 +3237,14 @@ const CSS = `
   .light.has-photo .pct { text-shadow: 0 1px 8px rgba(0,0,0,.7); }
   .light.has-photo .bulb svg { filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
   .light.has-photo:not(.on) .bulb svg { opacity: .8; }
+
+  /* ---- colour swatches: a six-column grid, so eleven colours settle as
+     six and five instead of leaving one stranded on its own row ---- */
+  .wrap .sw-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px 6px; justify-items: center; }
+  .wrap .sw-row .sw { width: 100%; height: auto; aspect-ratio: 1; max-width: 25px; }
+  .wrap .sw-row .sw.white { max-width: 21px; }
+  .wrap .light.one .sw-row .sw { max-width: 30px; }
+  .wrap .light.one .sw-row .sw.white { max-width: 25px; }
 `;
 
 class IrangaHomeCard extends HTMLElement {
@@ -4978,7 +4991,7 @@ class IrangaHomeCard extends HTMLElement {
                   <div class="label">${l.name}</div>
                   <button class="pwr" id="pwr${i}" title="${T.toggle}">\u23fb</button>
                 </div>
-                <div class="bulb" id="bulb${i}">${BULB_SVG}</div>
+                <div class="bulb" id="bulb${i}" role="button" tabindex="0" aria-label="${T.toggle}: ${l.name}">${BULB_SVG}</div>
                 <div class="pct" id="pct${i}"></div>
                 <input type="range" min="1" max="100" value="1" id="dim${i}" />
                 ${solo || this._wantsColour(l.id)
@@ -5500,6 +5513,12 @@ class IrangaHomeCard extends HTMLElement {
       on(`#bulb${i}`, "click", () => {
         this._call("light", "toggle", { entity_id: l.id });
       });
+      on(`#bulb${i}`, "keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          this._call("light", "toggle", { entity_id: l.id });
+        }
+      });
       // long-press the name opens the full HA dialog (colour, effects)
       on(`#light${i} .label`, "contextmenu", (e) => {
         e.preventDefault();
@@ -6010,7 +6029,7 @@ class IrangaHomeCard extends HTMLElement {
       if (Number.isFinite(Number(a.humidity)) && a.humidity !== null)
         bits.push(`<span><b>${Math.round(a.humidity)}%</b> ${T.wx_hum}</span>`);
       if (Number.isFinite(Number(a.wind_speed)) && a.wind_speed !== null)
-        bits.push(`<span><b>${Math.round(a.wind_speed)}</b> ${a.wind_speed_unit || "km/h"} ${T.wx_wind}</span>`);
+        bits.push(`<span><b>${Math.round(a.wind_speed)}</b> ${String(a.wind_speed_unit || "km/h").replace(/[&<>"']/g, "")} ${T.wx_wind}</span>`);
       const meta = bits.join("");
       if (meta !== this._wxMeta) {
         this._wxMeta = meta;
@@ -6706,4 +6725,4 @@ window.customCards.push({
   preview: false,
 });
 
-console.info("%c IRANGA-HOME-CARD %c v42 ", "background:#e0a63c;color:#101010", "");
+console.info("%c IRANGA-HOME-CARD %c v44 ", "background:#e0a63c;color:#101010", "");
