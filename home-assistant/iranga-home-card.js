@@ -815,6 +815,10 @@ const STRINGS = {
     t_auto: "Auto", t_track: "Track", t_artist: "Artist", t_album: "Album",
     t_playlist: "Playlist", t_radio: "Radio",
     s_playing: "Playing", s_queued: "Queued",
+    s_res_track: "Songs", s_res_album: "Albums", s_res_artist: "Artists",
+    s_res_playlist: "Playlists", s_res_radio: "Radio",
+    s_searching: "Searching…", s_noresults: "No results",
+    s_err: "Couldn't search Music Assistant", s_all: "All",
     lyrics: "Lyrics", speakers: "Speakers", join_all: "Join all",
     ungroup: "Ungroup", sound: "Sound", moods: "Moods",
     morning_prayer: "Morning Prayer", stop: "Stop", ambience: "Ambience",
@@ -883,6 +887,10 @@ const STRINGS = {
     t_auto: "Auto", t_track: "Låt", t_artist: "Artist", t_album: "Album",
     t_playlist: "Spellista", t_radio: "Radio",
     s_playing: "Spelar", s_queued: "Köad",
+    s_res_track: "Låtar", s_res_album: "Album", s_res_artist: "Artister",
+    s_res_playlist: "Spellistor", s_res_radio: "Radio",
+    s_searching: "Söker…", s_noresults: "Inga träffar",
+    s_err: "Kunde inte söka i Music Assistant", s_all: "Alla",
     lyrics: "Sångtext", speakers: "Högtalare", join_all: "Koppla alla",
     ungroup: "Dela upp", sound: "Ljud", moods: "Stämningar",
     morning_prayer: "Morgonbön", stop: "Stopp", ambience: "Ljudmiljö",
@@ -945,6 +953,35 @@ const PALETTES = {
     veil: [[15, 27, 61], [43, 74, 118], [74, 127, 160]],
   },
 };
+
+// Music sources, recognised from the start of a Music Assistant uri
+// (spotify://track/..., ytmusic://album/...). Anything unknown still gets a
+// neutral badge carrying its own name, so a new provider needs no code.
+const PROVIDERS = {
+  spotify: { n: "Spotify", c: "#1ed760" },
+  ytmusic: { n: "YT Music", c: "#ff5a4f" },
+  youtube_music: { n: "YT Music", c: "#ff5a4f" },
+  library: { n: "Library", c: "#e0b27a" },
+  filesystem_local: { n: "Local", c: "#8fb0ff" },
+  tidal: { n: "Tidal", c: "#6fd3e8" },
+  qobuz: { n: "Qobuz", c: "#5aa9ff" },
+  deezer: { n: "Deezer", c: "#c08bff" },
+  soundcloud: { n: "SoundCloud", c: "#ff8a3d" },
+  radiobrowser: { n: "Radio", c: "#f2c14e" },
+  tunein: { n: "TuneIn", c: "#4fd1c5" },
+};
+
+function escHTML(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+// a url that is safe to drop inside a CSS url("...")
+function cssUrl(u) {
+  return String(u).replace(/['"()\s\\]/g, (c) => (
+    { "'": "%27", '"': "%22", "(": "%28", ")": "%29", " ": "%20", "\\": "%5C" }[c]
+  ));
+}
 
 // The glass bulb drawn in every light tile. All colour comes from CSS
 // (--lc / --lg on the tile), so one drawing serves every lamp and every state.
@@ -3245,6 +3282,45 @@ const CSS = `
   .wrap .sw-row .sw.white { max-width: 21px; }
   .wrap .light.one .sw-row .sw { max-width: 30px; }
   .wrap .light.one .sw-row .sw.white { max-width: 25px; }
+
+  /* ---- unified search results (Spotify + YouTube Music + library) ---- */
+  .psearch .sprovs { margin-top: 10px; }
+  .sprovs button { display: inline-flex; align-items: center; gap: 6px; }
+  .sprovs button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #9aa0a6); flex: none; }
+  .sprovs button em { font-style: normal; opacity: .6; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .sres { margin-top: 12px; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; }
+  .sres-msg { text-align: center; color: rgba(255,255,255,.6); font-size: 13px; padding: 18px 0 12px; }
+  .sres-h { font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 650; color: rgba(255,255,255,.55); margin: 14px 4px 6px; }
+  .sres-h:first-child { margin-top: 2px; }
+  .srow {
+    display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; margin-bottom: 4px;
+    border-radius: 14px; cursor: pointer; background: rgba(255,255,255,.04);
+    border: 1px solid transparent; transition: background .15s, border-color .15s, transform .1s;
+  }
+  .srow:hover, .srow:focus-visible { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.14); outline: none; }
+  .srow:active { transform: scale(.985); }
+  .srow-art {
+    width: 44px; height: 44px; flex: none; border-radius: 9px; display: grid; place-items: center;
+    background: radial-gradient(120% 120% at 25% 20%, rgba(255,255,255,.22), transparent 60%), var(--c, #555);
+    background-size: cover; background-position: center; font-weight: 800; font-size: 18px; color: rgba(20,10,14,.6);
+  }
+  .srow-art.round { border-radius: 50%; }
+  .srow-tx { flex: 1; min-width: 0; }
+  .srow-tx b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow-tx em { display: block; font-style: normal; font-size: 12px; color: rgba(255,255,255,.58); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow-prov {
+    flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 650;
+    padding: 3px 9px 3px 7px; border-radius: 99px; color: var(--c);
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08);
+  }
+  .srow-prov i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+  .srow-add {
+    flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.07); color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+    transition: background .15s;
+  }
+  .srow-add:hover { background: rgba(255,255,255,.2); }
+  @media (max-width: 420px) { .srow-prov span { display: none; } .srow-prov { padding: 5px; } }
 `;
 
 class IrangaHomeCard extends HTMLElement {
@@ -4889,6 +4965,174 @@ class IrangaHomeCard extends HTMLElement {
   }
 
   // ---------- build DOM once ----------
+  // ---------- unified search: Spotify + YouTube Music + library ----------
+  // Music Assistant searches every provider you have set up in one call and
+  // each result's uri starts with its source, which is how the badge is chosen.
+  _provOf(uri) {
+    const m = /^([a-z0-9_]+?)(?:--[a-z0-9]+)?:\/\//i.exec(String(uri || ""));
+    const k = m ? m[1].toLowerCase() : "other";
+    const p = PROVIDERS[k];
+    return p ? { k: p.n, n: p.n, c: p.c } : { k, n: k.charAt(0).toUpperCase() + k.slice(1), c: "#9aa0a6" };
+  }
+
+  _sNormalise(d) {
+    const out = [];
+    const names = (a) =>
+      (Array.isArray(a) ? a : a ? [a] : [])
+        .map((x) => (typeof x === "string" ? x : x && x.name))
+        .filter(Boolean)
+        .join(", ");
+    const take = (list, type) =>
+      (Array.isArray(list) ? list : []).forEach((it) => {
+        const uri = it && (it.uri || it.media_id);
+        if (!uri) return;
+        let sub = "";
+        if (type === "track") {
+          sub = [names(it.artists), it.album && (it.album.name || (typeof it.album === "string" ? it.album : ""))]
+            .filter(Boolean)
+            .join(" · ");
+        } else if (type === "album") sub = names(it.artists);
+        else if (type === "playlist") sub = it.owner || "";
+        const im = it.image;
+        const img = typeof im === "string" ? im : (im && (im.url || im.path)) || "";
+        out.push({ type, uri, name: it.name || it.title || "", sub, img, prov: this._provOf(uri) });
+      });
+    take(d.tracks, "track");
+    take(d.albums, "album");
+    take(d.artists, "artist");
+    take(d.playlists, "playlist");
+    take(d.radio, "radio");
+    return out;
+  }
+
+  _sSearch(text) {
+    const hass = this._hass;
+    const tok = ++this._sTok;
+    this._sState = "loading";
+    this._sRender();
+    if (!hass || !hass.callWS) {
+      this._sState = "error";
+      this._sRender();
+      return;
+    }
+    this._maEntry()
+      .then((entry) => {
+        if (!entry) throw new Error("no music assistant");
+        return hass.callWS({
+          type: "call_service",
+          domain: "music_assistant",
+          service: "search",
+          service_data: {
+            config_entry_id: entry,
+            name: text,
+            media_type: ["track", "album", "artist", "playlist", "radio"],
+            limit: 12,
+          },
+          return_response: true,
+        });
+      })
+      .then((res) => {
+        if (tok !== this._sTok) return; // a newer search has replaced this one
+        const d = (res && (res.response || res)) || {};
+        this._sItems = this._sNormalise(d);
+        this._sState = this._sItems.length ? "ok" : "empty";
+        this._sRender();
+      })
+      .catch(() => {
+        if (tok !== this._sTok) return;
+        this._sState = "error";
+        this._sRender();
+      });
+  }
+
+  _sRender() {
+    const root = this._root;
+    const box = root && root.querySelector("#sres");
+    if (!box) return;
+    const provs = root.querySelector("#sprovs");
+    const T = this._str();
+    const st = this._sState;
+    if (!st) {
+      box.hidden = true;
+      provs.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    box.hidden = false;
+    if (st !== "ok") {
+      provs.hidden = true;
+      box.innerHTML = `<div class="sres-msg">${
+        st === "loading" ? T.s_searching : st === "empty" ? T.s_noresults : T.s_err
+      }</div>`;
+      return;
+    }
+
+    const items = this._sItems;
+    // provider filter: one chip per source that actually returned something
+    const seen = new Map();
+    items.forEach((i) => {
+      const e = seen.get(i.prov.k) || { n: i.prov.n, c: i.prov.c, count: 0 };
+      e.count++;
+      seen.set(i.prov.k, e);
+    });
+    if (this._sProv && !seen.has(this._sProv)) this._sProv = "";
+    provs.hidden = seen.size < 2;
+    provs.innerHTML =
+      `<button data-p=""${!this._sProv ? ' class="on"' : ""}>${T.s_all}<em>${items.length}</em></button>` +
+      [...seen.entries()]
+        .map(([k, e]) =>
+          `<button data-p="${escHTML(k)}"${this._sProv === k ? ' class="on"' : ""} style="--c:${e.c}">` +
+          `<i></i>${escHTML(e.n)}<em>${e.count}</em></button>`
+        )
+        .join("");
+
+    // the type chips above double as a filter on what is shown
+    const sel = root.querySelector("#stypes button.on");
+    const only = sel ? sel.dataset.t : "";
+    const labels = {
+      track: T.s_res_track, album: T.s_res_album, artist: T.s_res_artist,
+      playlist: T.s_res_playlist, radio: T.s_res_radio,
+    };
+    let html = "";
+    ["track", "album", "artist", "playlist", "radio"].forEach((type) => {
+      if (only && only !== type) return;
+      const rows = [];
+      items.forEach((it, idx) => {
+        if (it.type !== type) return;
+        if (this._sProv && it.prov.k !== this._sProv) return;
+        rows.push(
+          `<div class="srow" data-i="${idx}" role="button" tabindex="0">` +
+          `<div class="srow-art${type === "artist" ? " round" : ""}" style="--c:${it.prov.c};` +
+          `${it.img ? `background-image:url(&quot;${escHTML(cssUrl(it.img))}&quot;)` : ""}">` +
+          `${it.img ? "" : escHTML(it.name.charAt(0).toUpperCase())}</div>` +
+          `<div class="srow-tx"><b>${escHTML(it.name)}</b><em>${escHTML(it.sub || labels[type])}</em></div>` +
+          `<span class="srow-prov" style="--c:${it.prov.c}"><i></i><span>${escHTML(it.prov.n)}</span></span>` +
+          `<button class="srow-add" data-add="${idx}" aria-label="${T.s_queue}" title="${T.s_queue}">+</button>` +
+          `</div>`
+        );
+      });
+      if (rows.length) html += `<div class="sres-h">${labels[type]}</div>` + rows.join("");
+    });
+    box.innerHTML = html || `<div class="sres-msg">${T.s_noresults}</div>`;
+  }
+
+  _sPlay(idx, enqueue) {
+    const it = this._sItems && this._sItems[idx];
+    if (!it) return;
+    const T = this._str();
+    this._call("music_assistant", "play_media", {
+      entity_id: ENTITIES.massPlayer,
+      media_id: it.uri,
+      enqueue,
+    });
+    const note = this._root.querySelector("#snote");
+    if (note) {
+      note.textContent = `${enqueue === "add" ? T.s_queued : T.s_playing} “${it.name}” · ${it.prov.n}`;
+      clearTimeout(this._noteT);
+      this._noteT = setTimeout(() => (note.textContent = ""), 6000);
+    }
+  }
+
   // ---------- light photos ----------
   // Where a tile's picture comes from, first match wins:
   //   1. the single-light card's own image_on / image_off
@@ -4933,6 +5177,9 @@ class IrangaHomeCard extends HTMLElement {
   }
 
   _build() {
+    this._sState = null;
+    this._sItems = [];
+    this._sTok = 0;
     const E = ENTITIES;
     const T = this._str();
     const root = document.createElement("div");
@@ -5172,6 +5419,8 @@ class IrangaHomeCard extends HTMLElement {
                 )
                 .join("")}
             </div>
+            <div class="srch-types sprovs" id="sprovs" hidden></div>
+            <div class="sres" id="sres" hidden></div>
             <div class="srch-note" id="snote"></div>
           </div>
         </div>`);
@@ -5782,6 +6031,54 @@ class IrangaHomeCard extends HTMLElement {
         if (!b) return;
         types.querySelectorAll("button").forEach((x) => x.classList.remove("on"));
         b.classList.add("on");
+        if (this._sState === "ok") this._sRender();
+      });
+
+      // search as you type: wait for a pause, ignore anything out of date
+      let typing = null;
+      sq.addEventListener("input", () => {
+        clearTimeout(typing);
+        const v = sq.value.trim();
+        if (v.length < 2) {
+          this._sTok++;
+          this._sState = null;
+          this._sRender();
+          return;
+        }
+        typing = setTimeout(() => this._sSearch(v), 450);
+      });
+      sq.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          sq.value = "";
+          this._sTok++;
+          this._sState = null;
+          this._sRender();
+        }
+      });
+      q("#sprovs").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        this._sProv = b.dataset.p || "";
+        this._sRender();
+      });
+      const res = q("#sres");
+      res.addEventListener("click", (e) => {
+        const add = e.target.closest(".srow-add");
+        if (add) {
+          e.stopPropagation();
+          this._sPlay(Number(add.dataset.add), "add");
+          return;
+        }
+        const row = e.target.closest(".srow");
+        if (row) this._sPlay(Number(row.dataset.i), "play");
+      });
+      res.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const row = e.target.closest && e.target.closest(".srow");
+        if (row && e.target === row) {
+          e.preventDefault();
+          this._sPlay(Number(row.dataset.i), "play");
+        }
       });
       const run = (enqueue) => {
         const text = sq.value.trim();
@@ -6725,4 +7022,4 @@ window.customCards.push({
   preview: false,
 });
 
-console.info("%c IRANGA-HOME-CARD %c v44 ", "background:#e0a63c;color:#101010", "");
+console.info("%c IRANGA-HOME-CARD %c v45 ", "background:#e0a63c;color:#101010", "");
